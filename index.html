@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1120" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Xhondhan Push Console</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #F4F6FA;
+      --surface: #FFFFFF;
+      --surface-2: #EEF2F9;
+      --surface-elevated: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --text-2: #475569;
+      --text-3: #64748B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --primary-soft: rgba(29, 78, 216, 0.11);
+      --primary-on: #FFFFFF;
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warning: #D97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --danger: #DC2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.18);
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --nav-height: 68px;
+      --header-height: 60px;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B1120;
+      --surface: #111827;
+      --surface-2: #1E293B;
+      --surface-elevated: #172033;
+      --border: #263348;
+      --text: #F8FAFC;
+      --text-2: #CBD5E1;
+      --text-3: #94A3B8;
+      --primary: #3B82F6;
+      --primary-hover: #2563EB;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --primary-on: #FFFFFF;
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Bengali", sans-serif;
+      overscroll-behavior-y: contain;
+      touch-action: manipulation;
+      overflow: hidden;
+    }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    .hidden { display: none !important; }
+
+    /* ==================== APP SHELL ==================== */
+    .app-frame {
+      max-width: 520px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 540px) {
+      .app-frame {
+        border-left: 1px solid var(--border);
+        border-right: 1px solid var(--border);
+      }
+    }
+
+    /* ==================== OFFLINE BANNER ==================== */
+    .offline-banner {
+      background: var(--danger);
+      color: #FFF;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      padding: calc(7px + var(--safe-top)) 12px 7px;
+      z-index: 95;
+    }
+
+    /* ==================== VAULT / LOCK SCREEN ==================== */
+    .vault-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 80;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: calc(18px + var(--safe-top)) 20px calc(24px + var(--safe-bottom));
+      overflow-y: auto;
+    }
+
+    .vault-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .vault-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--success);
+      background: var(--success-soft);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .vault-hero { text-align: center; margin: 10px 0 20px; }
+
+    .vault-logo {
+      width: 66px;
+      height: 66px;
+      border-radius: 20px;
+      margin: 0 auto 12px;
+      background: linear-gradient(145deg, #1E3A8A, #3B82F6);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 12px 28px rgba(29, 78, 216, 0.35);
+      color: #FFF;
+    }
+
+    .vault-hero h1 { margin: 0 0 5px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+    .vault-hero p { margin: 0; font-size: 13.5px; color: var(--text-3); line-height: 1.45; }
+
+    .vault-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .pin-input-wrap { position: relative; margin-bottom: 12px; }
+
+    .pin-display {
+      width: 100%;
+      padding: 15px 46px 15px 16px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      font-size: 18px;
+      letter-spacing: 0.16em;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .pin-display:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .pin-toggle {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .pin-mode-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 8px 0 16px;
+    }
+
+    .key-btn {
+      height: 54px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s var(--ease-spring), background 0.15s;
+      user-select: none;
+    }
+
+    .key-btn:active {
+      transform: scale(0.93);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .key-btn.key-muted { font-size: 13px; font-weight: 700; color: var(--text-2); }
+
+    .vault-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .shake { animation: shakeAnim 0.36s ease-in-out; }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    /* ==================== TOP APP BAR ==================== */
+    .app-header {
+      height: calc(var(--header-height) + var(--safe-top));
+      padding: var(--safe-top) 16px 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .header-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(145deg, #1E3A8A, #3B82F6);
+      display: grid;
+      place-items: center;
+      color: #FFF;
+      flex-shrink: 0;
+    }
+
+    .header-title-wrap { min-width: 0; }
+    .header-title { font-size: 16px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-sub { font-size: 11.5px; color: var(--text-3); display: flex; align-items: center; gap: 5px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.14s var(--ease-spring), background 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* ==================== MAIN SCROLL CONTAINER ==================== */
+    .main-viewport {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 16px calc(24px + var(--nav-height) + var(--safe-bottom));
+      scroll-behavior: smooth;
+    }
+
+    .tab-pane { animation: paneIn 0.24s var(--ease-spring); }
+    @keyframes paneIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== CARDS & FORMS ==================== */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 14px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 8px;
+      border-radius: 11px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s var(--ease-spring);
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .field { margin-bottom: 13px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .field-label { font-size: 13px; font-weight: 700; color: var(--text-2); }
+    .char-count { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+    .input, .textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      font-size: 14.5px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+    }
+
+    .input:focus, .textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .textarea { min-height: 94px; resize: vertical; line-height: 1.48; }
+
+    /* ==================== CHIPS & TEMPLATES ==================== */
+    .chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .chip-row::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+
+    .chip.active { background: var(--primary); border-color: var(--primary); color: var(--primary-on); }
+
+    /* ==================== RECIPIENT SELECTOR ==================== */
+    .recipient-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px dashed var(--border);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .recipient-box.selected { border-style: solid; border-color: var(--primary); background: var(--primary-soft); }
+    .recipient-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #2563EB, #4F46E5);
+      color: #FFF;
+      font-weight: 800;
+      font-size: 15px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .avatar.muted { background: var(--border); color: var(--text-3); }
+
+    .recipient-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .recipient-sub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ==================== ANDROID LIVE NOTIFICATION PREVIEW ==================== */
+    .android-preview {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .ap-header { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--text-3); margin-bottom: 8px; }
+    .ap-app-dot { width: 16px; height: 16px; border-radius: 5px; background: var(--primary); color: #FFF; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+    .ap-title { font-size: 14.5px; font-weight: 700; color: var(--text); margin-bottom: 4px; word-break: break-word; }
+    .ap-body { font-size: 13.2px; color: var(--text-2); line-height: 1.42; white-space: pre-wrap; word-break: break-word; }
+    .ap-image { width: 100%; max-height: 160px; object-fit: cover; border-radius: 12px; margin-top: 10px; border: 1px solid var(--border); display: block; }
+    .ap-img-warn { font-size: 11.5px; color: var(--warning); margin-top: 6px; font-weight: 600; }
+
+    /* ==================== SWITCH / TOGGLE ROWS ==================== */
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .toggle-row:first-child { padding-top: 0; }
+    .toggle-title { font-size: 13.5px; font-weight: 700; }
+    .toggle-desc { font-size: 12px; color: var(--text-3); margin-top: 2px; line-height: 1.35; }
+
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: var(--border); border-radius: 999px; cursor: pointer; transition: background 0.2s; }
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #FFF;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+      transition: transform 0.2s var(--ease-spring);
+    }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    /* ==================== BUTTONS ==================== */
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 15px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s var(--ease-spring), opacity 0.15s, background 0.15s;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: var(--primary-on); box-shadow: 0 8px 20px rgba(29, 78, 216, 0.28); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.25); }
+    .btn-sm { width: auto; padding: 7px 12px; font-size: 12.5px; border-radius: 10px; }
+
+    /* ==================== STATS & LIST ITEMS ==================== */
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 10px; text-align: center; }
+    .stat-val { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+    .stat-lbl { font-size: 11px; color: var(--text-3); font-weight: 600; margin-top: 3px; }
+
+    .list-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+    .badge-ok { background: var(--success-soft); color: var(--success); }
+    .badge-warn { background: var(--warning-soft); color: var(--warning); }
+    .badge-err { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+    .badge-muted { background: var(--surface-2); color: var(--text-3); }
+
+    .log-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
+    .log-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+    .log-title { font-size: 14.5px; font-weight: 700; margin-bottom: 4px; }
+    .log-body { font-size: 13px; color: var(--text-2); line-height: 1.42; margin-bottom: 10px; white-space: pre-wrap; }
+    .log-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 9px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3); }
+
+    /* ==================== BOTTOM NAVIGATION ==================== */
+    .bottom-nav {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(var(--nav-height) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      transition: color 0.18s;
+    }
+
+    .nav-pill { width: 52px; height: 30px; border-radius: 999px; display: grid; place-items: center; transition: background 0.2s var(--ease-spring), transform 0.16s; }
+    .nav-item.active { color: var(--primary); }
+    .nav-item.active .nav-pill { background: var(--primary-soft); }
+    .nav-item:active .nav-pill { transform: scale(0.92); }
+
+    /* ==================== BOTTOM SHEET MODAL ==================== */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 85dvh;
+      background: var(--surface);
+      border-radius: 26px 26px 0 0;
+      padding: 10px 18px calc(20px + var(--safe-bottom));
+      box-shadow: var(--shadow-lg);
+      transform: translateY(100%);
+      transition: transform 0.28s var(--ease-spring);
+      display: flex;
+      flex-direction: column;
+    }
+    .sheet-backdrop.open .sheet { transform: translateY(0); }
+
+    .sheet-handle { width: 40px; height: 4px; border-radius: 999px; background: var(--border); margin: 0 auto 14px; flex-shrink: 0; }
+    .sheet-title { font-size: 17px; font-weight: 800; margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; }
+    .sheet-body { overflow-y: auto; flex: 1; padding-bottom: 6px; }
+
+    /* ==================== SLIDE TO BROADCAST GUARD ==================== */
+    .slide-track {
+      position: relative;
+      height: 56px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      margin-top: 14px;
+    }
+
+    .slide-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 56px; background: var(--primary-soft); border-radius: 999px; }
+    .slide-label { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; font-weight: 700; color: var(--primary); pointer-events: none; }
+    .slide-thumb {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #FFF;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.4);
+      cursor: grab;
+      z-index: 2;
+    }
+    .slide-thumb.snapping, .slide-fill.snapping { transition: transform 0.24s var(--ease-spring), width 0.24s var(--ease-spring); }
+
+    /* ==================== SNACKBAR, SKELETON & MISC ==================== */
+    .snackbar {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-height) + var(--safe-bottom) + 14px);
+      transform: translateX(-50%) translateY(24px);
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      max-width: calc(100% - 32px);
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s var(--ease-spring);
+      z-index: 150;
+      text-align: center;
+    }
+    [data-theme="dark"] .snackbar { background: #F8FAFC; color: #0F172A; }
+    .snackbar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .skeleton {
+      height: 68px;
+      border-radius: 16px;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    .spinner { width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,0.35); border-top-color: #FFF; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state { text-align: center; padding: 36px 16px; color: var(--text-3); font-size: 13.5px; }
+
+    details.advanced-box { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; background: var(--surface-2); margin-top: 12px; }
+    details.advanced-box summary { font-size: 13px; font-weight: 700; color: var(--text-2); cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+    details.advanced-box[open] summary { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+
+    .install-bar {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-frame">
+    <!-- Offline Banner -->
+    <div id="offlineBanner" class="offline-banner hidden">
+      Offline — Reconnect to send push notifications
+    </div>
+
+    <!-- ==================== LOCK / VAULT SCREEN ==================== -->
+    <section id="vaultScreen" class="vault-screen" aria-label="Admin Unlock">
+      <div class="vault-top">
+        <span class="vault-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Zero-Key Vault
+        </span>
+        <div style="display:flex;gap:8px;">
+          <button id="vaultThemeBtn" class="icon-btn" title="Switch Theme" aria-label="Switch Theme"></button>
+          <button id="openRelaySetupBtn" class="icon-btn" title="Relay Endpoint" aria-label="Relay Endpoint">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="vault-hero">
+        <div class="vault-logo">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+        <h1>Xhondhan Push Console</h1>
+        <p id="vaultSubtitle">Enter your Admin PIN to open an encrypted relay session.</p>
+      </div>
+
+      <!-- One-Time Relay URL Setup Card -->
+      <div id="relaySetupCard" class="vault-card hidden">
+        <div class="section-label">One-Time Device Binding</div>
+        <p style="font-size:13px;color:var(--text-2);margin:0 0 14px;line-height:1.45;">
+          Paste your private <strong>Google Apps Script Web App URL</strong>. It is stored strictly on this phone — zero keys or URLs exist inside GitHub.
+        </p>
+        <div class="field">
+          <label class="field-label" for="relayUrlInput">Apps Script Web App URL</label>
+          <input id="relayUrlInput" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" />
+        </div>
+        <div id="relaySetupError" class="vault-error hidden"></div>
+        <button id="saveRelayBtn" class="btn btn-primary" type="button">Save Relay URL</button>
+      </div>
+
+      <!-- PIN Unlock Card -->
+      <div id="pinUnlockCard" class="vault-card">
+        <div id="vaultError" class="vault-error hidden"></div>
+        <div class="pin-input-wrap">
+          <input id="pinInput" class="pin-display" type="password" inputmode="none" readonly placeholder="Enter Admin PIN" autocomplete="off" />
+          <button id="togglePinVisBtn" class="pin-toggle" type="button" aria-label="Show or hide PIN">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <div class="pin-mode-bar">
+          <button id="toggleKeyboardBtn" class="link-btn" type="button">Use Full Keyboard (Alphanumeric)</button>
+        </div>
+
+        <div class="keypad" id="pinKeypad">
+          <button class="key-btn" type="button" data-key="1">1</button>
+          <button class="key-btn" type="button" data-key="2">2</button>
+          <button class="key-btn" type="button" data-key="3">3</button>
+          <button class="key-btn" type="button" data-key="4">4</button>
+          <button class="key-btn" type="button" data-key="5">5</button>
+          <button class="key-btn" type="button" data-key="6">6</button>
+          <button class="key-btn" type="button" data-key="7">7</button>
+          <button class="key-btn" type="button" data-key="8">8</button>
+          <button class="key-btn" type="button" data-key="9">9</button>
+          <button class="key-btn key-muted" type="button" data-key="CLEAR">CLR</button>
+          <button class="key-btn" type="button" data-key="0">0</button>
+          <button class="key-btn key-muted" type="button" data-key="BACK">⌫</button>
+        </div>
+
+        <button id="unlockBtn" class="btn btn-primary" type="button">
+          <span>Unlock Console</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== AUTHENTICATED NATIVE CONSOLE ==================== -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="header-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+        <div class="header-title-wrap">
+          <div class="header-title">Xhondhan Push</div>
+          <div class="header-sub">
+            <span class="status-dot"></span>
+            <span id="sessionCountdown">Secured</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="refreshAllBtn" class="icon-btn" title="Refresh Data" aria-label="Refresh Data">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+        <button id="lockNowBtn" class="icon-btn" title="Lock Console" aria-label="Lock Console">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-viewport" id="mainViewport">
+      <div id="installBar" class="install-bar hidden">
+        <span>Install as Native Android App</span>
+        <button id="installPwaBtn" class="btn btn-primary btn-sm" type="button">Install</button>
+      </div>
+
+      <!-- ==================== TAB 1: COMPOSE ==================== -->
+      <section id="tab-compose" class="tab-pane">
+        <div class="segmented" role="tablist">
+          <button class="seg-btn active" id="modeBulkBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Bulk Broadcast
+          </button>
+          <button class="seg-btn" id="modePrivateBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Private User
+          </button>
+        </div>
+
+        <!-- Bulk Audience Card -->
+        <div id="bulkTargetCard" class="card">
+          <div class="section-label">
+            <span>Target Audience</span>
+            <span id="bulkReachBadge" class="badge badge-ok">Loading...</span>
+          </div>
+          <div class="chip-row" style="margin-bottom:8px;">
+            <button type="button" class="chip active" id="bulkMethodTokensBtn">All RTDB Tokens (Recommended)</button>
+            <button type="button" class="chip" id="bulkMethodTopicBtn">FCM Topic</button>
+          </div>
+          <div id="topicInputWrap" class="field hidden" style="margin-top:10px;">
+            <label class="field-label" for="topicInput">Topic Name</label>
+            <input id="topicInput" class="input" type="text" value="all" placeholder="e.g. all" />
+          </div>
+          <div id="bulkTokensHint" style="font-size:12.5px;color:var(--text-3);line-height:1.4;">
+            Dispatches in parallel 50-device batches directly to every unique active token in Realtime Database.
+          </div>
+        </div>
+
+        <!-- Private User Selector Card -->
+        <div id="privateTargetCard" class="card hidden">
+          <div class="section-label">
+            <span>Private Recipient</span>
+            <span class="badge badge-info">1-to-1 Push</span>
+          </div>
+          <div id="recipientPickerTrigger" class="recipient-box" role="button" tabindex="0">
+            <div class="recipient-info">
+              <div id="selectedAvatar" class="avatar muted">?</div>
+              <div style="min-width:0;">
+                <div id="selectedName" class="recipient-name">Tap to choose a user</div>
+                <div id="selectedSub" class="recipient-sub">Search by name, email, or WhatsApp</div>
+              </div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--text-3);flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <!-- Quick Templates Strip -->
+        <div class="card" style="padding:13px 16px;">
+          <div class="section-label" style="margin-bottom:8px;">
+            <span>Quick Templates</span>
+            <button id="saveAsTemplateBtn" class="btn btn-secondary btn-sm" type="button">+ Save Draft</button>
+          </div>
+          <div id="templatesStrip" class="chip-row">
+            <span style="font-size:12.5px;color:var(--text-3);">Loading templates...</span>
+          </div>
+        </div>
+
+        <!-- Message Composer -->
+        <div class="card">
+          <div class="section-label">Notification Content</div>
+
+          <div class="field">
+            <div class="field-header">
+              <label class="field-label" for="pushTitle">Title</label>
+              <span class="char-count" id="titleCount">0 / 140</span>
+            </div>
+            <input id="pushTitle" class="input" type="text" maxlength="140" placeholder="e.g., Explore Tests Today 📢" />
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label class="field-label" for="pushBody">Message Body (English / Assamese / Emoji)</label>
+              <span class="char-count" id="bodyCount">0 / 1000</span>
+            </div>
+            <textarea id="pushBody" class="textarea" maxlength="1000" placeholder="Write your notification message here..."></textarea>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label class="field-label">Category</label>
+            </div>
+            <div class="chip-row" id="categoryChips">
+              <button type="button" class="chip active" data-cat="general">General</button>
+              <button type="button" class="chip" data-cat="exam_alert">Exam Alert</button>
+              <button type="button" class="chip" data-cat="update">App Update</button>
+              <button type="button" class="chip" data-cat="reminder">Reminder</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-header">
+              <label class="field-label" for="pushImage">Big Picture Image URL (Optional)</label>
+            </div>
+            <input id="pushImage" class="input" type="url" placeholder="https://example.com/banner.jpg" autocomplete="off" />
+          </div>
+
+          <details class="advanced-box">
+            <summary>
+              <span>Advanced Android & Database Options</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+
+            <div class="field">
+              <label class="field-label" for="pushChannelId">Android Channel ID (Optional)</label>
+              <input id="pushChannelId" class="input" type="text" placeholder="Leave blank to use Manifest default" />
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="pushRoute">Custom Route / Screen Key (Optional)</label>
+              <input id="pushRoute" class="input" type="text" placeholder="e.g., /test_setup" />
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">Auto-Clean Dead Tokens</div>
+                <div class="toggle-desc">Automatically remove uninstalled/expired FCM tokens from RTDB.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="optCleanDead" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-title">Mirror to In-App Bell DB</div>
+                <div class="toggle-desc">Keep OFF if your Flutter app already saves received pushes to RTDB.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="optWriteBell" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <!-- Live Android Preview -->
+        <div class="section-label" style="padding:0 4px;">Live Android Tray Preview</div>
+        <div class="android-preview" style="margin-bottom:16px;">
+          <div class="ap-header">
+            <span class="ap-app-dot">X</span>
+            <strong>Xhondhan AI</strong>
+            <span>• now</span>
+          </div>
+          <div class="ap-title" id="previewTitle">Notification Title</div>
+          <div class="ap-body" id="previewBody">Your message preview will appear here exactly as students see it on Android.</div>
+          <img id="previewImg" class="ap-image hidden" alt="Notification Banner Preview" />
+          <div id="previewImgWarn" class="ap-img-warn hidden">Image could not be loaded — double-check the HTTPS link.</div>
+        </div>
+
+        <button id="reviewSendBtn" class="btn btn-primary" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span id="reviewSendLabel">Review & Broadcast Push</span>
+        </button>
+      </section>
+
+      <!-- ==================== TAB 2: USERS ==================== -->
+      <section id="tab-users" class="tab-pane hidden">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val" id="statTotalUsers">—</div>
+            <div class="stat-lbl">Total Users</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--success);" id="statReachableUsers">—</div>
+            <div class="stat-lbl">Reachable</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" style="color:var(--text-3);" id="statNoTokenUsers">—</div>
+            <div class="stat-lbl">No Token</div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:12px;">
+          <input id="usersSearchInput" class="input" type="search" placeholder="Search name, email, WhatsApp, or UID..." />
+          <div class="chip-row" style="margin-top:10px;" id="userFilterChips">
+            <button type="button" class="chip active" data-filter="all">All</button>
+            <button type="button" class="chip" data-filter="reachable">Reachable Only</button>
+            <button type="button" class="chip" data-filter="notoken">No Token</button>
+          </div>
+        </div>
+
+        <div id="usersListContainer"></div>
+      </section>
+
+      <!-- ==================== TAB 3: HISTORY ==================== -->
+      <section id="tab-history" class="tab-pane hidden">
+        <div class="section-label" style="padding:0 4px;">
+          <span>Recent Push Dispatches (Google Sheet)</span>
+          <button id="reloadLogsBtn" class="btn btn-secondary btn-sm" type="button">Reload</button>
+        </div>
+        <div id="logsListContainer"></div>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS ==================== -->
+      <section id="tab-settings" class="tab-pane hidden">
+        <div class="card">
+          <div class="section-label">Admin-Phone Security & Theme</div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Lock Backend to This Phone Only</div>
+              <div class="toggle-desc">Rejects ALL other phones/browsers on server — even with URL + PIN.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="deviceLockToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Dark Theme</div>
+              <div class="toggle-desc">Switch between crisp Light and AMOLED-friendly Dark UI.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="darkModeToggle" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Relay Endpoint</div>
+              <div class="toggle-desc" id="settingsEndpointPreview">Configured on device</div>
+            </div>
+            <button id="changeRelayBtn" class="btn btn-secondary btn-sm" type="button">Edit</button>
+          </div>
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-title">Admin Device ID</div>
+              <div class="toggle-desc" id="settingsDeviceId">—</div>
+            </div>
+            <span id="deviceLockBadge" class="badge badge-muted">Unlocked</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-label"><span>Saved Templates</span></div>
+          <div id="settingsTemplatesList"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-label">
+            <span>Recent Security Audit</span>
+            <button id="reloadSecBtn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+          </div>
+          <div id="securityLogsList"></div>
+        </div>
+
+        <div style="display:grid;gap:10px;">
+          <button id="settingsLockBtn" class="btn btn-secondary" type="button">Lock Console Now</button>
+          <button id="wipeDeviceBtn" class="btn btn-danger" type="button">Wipe Relay URL From This Phone</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION ==================== -->
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <button class="nav-item active" data-tab="compose" type="button">
+        <span class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </span>
+        <span>Compose</span>
+      </button>
+      <button class="nav-item" data-tab="users" type="button">
+        <span class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <span>Users</span>
+      </button>
+      <button class="nav-item" data-tab="history" type="button">
+        <span class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </span>
+        <span>History</span>
+      </button>
+      <button class="nav-item" data-tab="settings" type="button">
+        <span class="nav-pill">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== USER PICKER BOTTOM SHEET ==================== -->
+  <div id="pickerSheetBackdrop" class="sheet-backdrop">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Select Recipient">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span>Select Recipient</span>
+        <button id="closePickerBtn" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <input id="pickerSearchInput" class="input" type="search" placeholder="Search name, email, or WhatsApp..." style="margin-bottom:12px;" />
+      <div id="pickerList" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM SEND BOTTOM SHEET (ANTI-ACCIDENT GUARD) ==================== -->
+  <div id="confirmSheetBackdrop" class="sheet-backdrop">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Confirm Push Dispatch">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span id="confirmSheetTitle">Confirm Push Dispatch</span>
+        <button id="closeConfirmBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+      </div>
+      <div class="sheet-body">
+        <div id="confirmSummaryBox" class="card" style="background:var(--surface-2);margin-bottom:12px;"></div>
+        <div id="confirmPreviewBox" class="android-preview"></div>
+
+        <button id="confirmPrivateSendBtn" class="btn btn-primary hidden" type="button" style="margin-top:16px;">
+          Send Private Notification Now
+        </button>
+
+        <div id="bulkSlideGuard" class="hidden">
+          <div class="slide-track" id="slideTrack">
+            <div class="slide-fill" id="slideFill"></div>
+            <div class="slide-label" id="slideLabel">Slide right to broadcast →</div>
+            <div class="slide-thumb" id="slideThumb">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SAVE TEMPLATE BOTTOM SHEET ==================== -->
+  <div id="templateSheetBackdrop" class="sheet-backdrop">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Save Template">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <span>Save Reusable Template</span>
+        <button id="closeTemplateBtn" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <div class="sheet-body">
+        <div class="field">
+          <label class="field-label" for="templateNameInput">Template Name</label>
+          <input id="templateNameInput" class="input" type="text" maxlength="60" placeholder="e.g., Morning Assamese Motivation" />
+        </div>
+        <button id="confirmSaveTemplateBtn" class="btn btn-primary" type="button">Save to Google Sheet</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="snackbar" class="snackbar" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * STATE (Session token lives strictly in RAM — NEVER in localStorage)
+       * ===================================================================== */
+      const STORAGE_RELAY_KEY = 'xh_admin_relay_url_v2';
+      const STORAGE_DEVICE_KEY = 'xh_admin_device_id_v2';
+      const STORAGE_THEME_KEY = 'xh_admin_theme_v2';
+
+      const state = {
+        relayUrl: localStorage.getItem(STORAGE_RELAY_KEY) || '',
+        deviceId: getOrCreateDeviceId(),
+        sessionToken: null,
+        sessionExp: 0,
+        deviceLocked: false,
+        useFullKeyboard: false,
+        lastActivity: Date.now(),
+        hiddenAt: 0,
+        activeTab: 'compose',
+        mode: 'bulk',           // 'bulk' | 'private'
+        bulkMethod: 'tokens',   // 'tokens' | 'topic'
+        category: 'general',
+        selectedUser: null,
+        users: [],
+        reachableUsers: 0,
+        userFilter: 'all',
+        templates: [],
+        logs: [],
+        securityLogs: [],
+        isDispatching: false,
+        openSheetId: null,
+        deferredInstallPrompt: null
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function haptic(pattern) {
+        if (navigator.vibrate) {
+          try { navigator.vibrate(pattern || 12); } catch (_) {}
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg, duration) {
+        const el = $('snackbar');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), duration || 3200);
+      }
+
+      function getOrCreateDeviceId() {
+        let id = localStorage.getItem(STORAGE_DEVICE_KEY);
+        if (!id || id.length < 14) {
+          const arr = new Uint8Array(12);
+          crypto.getRandomValues(arr);
+          id = 'ADM-' + Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+          localStorage.setItem(STORAGE_DEVICE_KEY, id);
+        }
+        return id;
+      }
+
+      function isValidAppsScriptUrl(url) {
+        return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(String(url || '').trim());
+      }
+
+      function isValidHttpsUrl(url) {
+        return /^https:\/\/[^\s"'<>]+$/i.test(String(url || '').trim());
+      }
+
+      /* ==================== THEME ENGINE ==================== */
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        $('metaThemeColor').setAttribute('content', isDark ? '#0B1120' : '#FFFFFF');
+        $('darkModeToggle').checked = isDark;
+        $('vaultThemeBtn').innerHTML = isDark
+          ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
+          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(STORAGE_THEME_KEY);
+        if (saved === 'dark' || saved === 'light') applyTheme(saved);
+        else applyTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      }
+
+      /* ==================== CORS-SAFE APPS SCRIPT CLIENT ==================== */
+      async function apiCall(payload) {
+        if (!state.relayUrl) throw new Error('Relay URL not configured.');
+        if (!navigator.onLine) throw new Error('You are currently offline.');
+
+        const bodyObj = Object.assign({}, payload, { deviceId: state.deviceId });
+        if (state.sessionToken && payload.action !== 'login') bodyObj.token = state.sessionToken;
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+        try {
+          // text/plain prevents CORS preflight OPTIONS which Apps Script does not serve
+          const res = await fetch(state.relayUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(bodyObj),
+            signal: controller.signal
+          });
+
+          if (!res.ok) throw new Error('Relay HTTP Error ' + res.status);
+
+          const data = await res.json();
+          if (data && data.code === 'UNAUTHORIZED') {
+            lockConsole('Session expired. Please unlock again.');
+            throw new Error(data.error || 'Session expired.');
+          }
+          return data;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('Request timed out. Check connection or History tab.');
+          }
+          throw err;
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      }
+
+      /* ==================== VAULT / LOCK LOGIC ==================== */
+      function renderVaultMode(forceSetup) {
+        $('vaultScreen').classList.remove('hidden');
+        $('vaultError').classList.add('hidden');
+        $('relaySetupError').classList.add('hidden');
+
+        if (forceSetup || !state.relayUrl) {
+          $('relaySetupCard').classList.remove('hidden');
+          $('pinUnlockCard').classList.add('hidden');
+          $('vaultSubtitle').textContent = 'Connect your private Google Apps Script relay.';
+          $('relayUrlInput').value = state.relayUrl || '';
+        } else {
+          $('relaySetupCard').classList.add('hidden');
+          $('pinUnlockCard').classList.remove('hidden');
+          $('vaultSubtitle').textContent = 'Enter your Admin PIN to open an encrypted relay session.';
+          $('pinInput').value = '';
+        }
+      }
+
+      function updateDeviceLockUI() {
+        $('deviceLockToggle').checked = state.deviceLocked;
+        const badge = $('deviceLockBadge');
+        if (state.deviceLocked) {
+          badge.className = 'badge badge-ok';
+          badge.textContent = 'Phone Locked';
+        } else {
+          badge.className = 'badge badge-muted';
+          badge.textContent = 'Not Bound';
+        }
+      }
+
+      function lockConsole(reason) {
+        state.sessionToken = null;
+        state.sessionExp = 0;
+        closeAllSheets(true);
+        renderVaultMode(false);
+        if (reason) showToast(reason);
+      }
+
+      async function handleUnlock() {
+        const pin = $('pinInput').value.trim();
+        if (!pin) { showVaultError('Please enter your Admin PIN.'); return; }
+
+        haptic(15);
+        const btn = $('unlockBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span><span>Verifying...</span>';
+        $('vaultError').classList.add('hidden');
+
+        try {
+          const res = await apiCall({ action: 'login', pin: pin });
+          if (!res.ok) {
+            showVaultError(res.error || 'Authentication failed.');
+            $('pinUnlockCard').classList.remove('shake');
+            void $('pinUnlockCard').offsetWidth;
+            $('pinUnlockCard').classList.add('shake');
+            $('pinInput').value = '';
+            haptic([30, 30, 30]);
+            return;
+          }
+
+          state.sessionToken = res.token;
+          state.sessionExp = Number(res.expiresAt || (Date.now() + 1200000));
+          state.deviceLocked = Boolean(res.deviceLocked);
+          state.lastActivity = Date.now();
+          $('pinInput').value = '';
+          $('vaultScreen').classList.add('hidden');
+          $('settingsEndpointPreview').textContent = state.relayUrl.substring(0, 42) + '...';
+          $('settingsDeviceId').textContent = state.deviceId;
+          updateDeviceLockUI();
+          showToast('Console unlocked');
+          await loadInitialData();
+        } catch (err) {
+          showVaultError(err.message || 'Could not reach Apps Script relay.');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Unlock Console</span>';
+        }
+      }
+
+      function showVaultError(msg) {
+        const el = $('vaultError');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
+      /* ==================== DATA LOADING ==================== */
+      async function loadInitialData() {
+        await Promise.allSettled([loadUsers(), loadTemplates(), loadLogs()]);
+      }
+
+      async function loadUsers() {
+        $('usersListContainer').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+        $('bulkReachBadge').textContent = 'Syncing...';
+        try {
+          const res = await apiCall({ action: 'getUsers' });
+          if (!res.ok) throw new Error(res.error || 'Failed to load users.');
+          state.users = Array.isArray(res.users) ? res.users : [];
+          state.reachableUsers = Number(res.reachableUsers || 0);
+          $('statTotalUsers').textContent = String(res.totalUsers || 0);
+          $('statReachableUsers').textContent = String(state.reachableUsers);
+          $('statNoTokenUsers').textContent = String((res.totalUsers || 0) - state.reachableUsers);
+          $('bulkReachBadge').textContent = state.reachableUsers + ' Active Devices';
+          renderUsersList();
+          renderPickerList();
+        } catch (err) {
+          $('bulkReachBadge').textContent = 'Sync Failed';
+          $('usersListContainer').innerHTML = '<div class="empty-state">' + escapeHtml(err.message) + '</div>';
+        }
+      }
+
+      async function loadTemplates() {
+        try {
+          const res = await apiCall({ action: 'getTemplates' });
+          if (!res.ok) throw new Error(res.error);
+          state.templates = Array.isArray(res.templates) ? res.templates : [];
+          renderTemplates();
+        } catch (_) {
+          $('templatesStrip').innerHTML = '<span style="font-size:12.5px;color:var(--danger);">Templates unavailable</span>';
+        }
+      }
+
+      async function loadLogs() {
+        $('logsListContainer').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div>';
+        try {
+          const res = await apiCall({ action: 'getLogs', limit: 40 });
+          if (!res.ok) throw new Error(res.error);
+          state.logs = Array.isArray(res.logs) ? res.logs : [];
+          renderLogs();
+        } catch (err) {
+          $('logsListContainer').innerHTML = '<div class="empty-state">' + escapeHtml(err.message) + '</div>';
+        }
+      }
+
+      async function loadSecurityLogs() {
+        $('securityLogsList').innerHTML = '<div class="skeleton" style="height:48px;"></div>';
+        try {
+          const res = await apiCall({ action: 'getSecurityLogs', limit: 15 });
+          if (!res.ok) throw new Error(res.error);
+          state.securityLogs = Array.isArray(res.logs) ? res.logs : [];
+          renderSecurityLogs();
+        } catch (err) {
+          $('securityLogsList').innerHTML = '<div class="empty-state" style="padding:16px;">' + escapeHtml(err.message) + '</div>';
+        }
+      }
+
+      /* ==================== RENDERERS (100% XSS-SAFE) ==================== */
+      function getInitials(name) {
+        const parts = String(name || '?').trim().split(/\s+/);
+        return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+      }
+
+      function filterUsers(query, filterMode) {
+        const q = String(query || '').trim().toLowerCase();
+        return state.users.filter((u) => {
+          if (filterMode === 'reachable' && !u.hasToken) return false;
+          if (filterMode === 'notoken' && u.hasToken) return false;
+          if (!q) return true;
+          return (
+            u.fullName.toLowerCase().includes(q) ||
+            u.email.toLowerCase().includes(q) ||
+            u.whatsappNumber.toLowerCase().includes(q) ||
+            u.uid.toLowerCase().includes(q)
+          );
+        });
+      }
+
+      function renderUsersList() {
+        const list = filterUsers($('usersSearchInput').value, state.userFilter);
+        const container = $('usersListContainer');
+        if (list.length === 0) {
+          container.innerHTML = '<div class="empty-state">No matching users found.</div>';
+          return;
+        }
+        container.innerHTML = list.map((u) => {
+          const badge = u.hasToken
+            ? '<span class="badge badge-ok">Reachable</span>'
+            : '<span class="badge badge-muted">No Token</span>';
+          const actionBtn = u.hasToken
+            ? '<button type="button" class="btn btn-secondary btn-sm js-quick-msg" data-uid="' + escapeHtml(u.uid) + '">Message</button>'
+            : '';
+          const sub = [u.email, u.whatsappNumber].filter(Boolean).join(' • ') || u.uid;
+          return (
+            '<div class="list-item">' +
+              '<div class="recipient-info">' +
+                '<div class="avatar' + (u.hasToken ? '' : ' muted') + '">' + escapeHtml(getInitials(u.fullName)) + '</div>' +
+                '<div style="min-width:0;">' +
+                  '<div class="recipient-name">' + escapeHtml(u.fullName) + '</div>' +
+                  '<div class="recipient-sub">' + escapeHtml(sub) + '</div>' +
+                  '<div style="margin-top:5px;">' + badge + '</div>' +
+                '</div>' +
+              '</div>' +
+              actionBtn +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderPickerList() {
+        const list = filterUsers($('pickerSearchInput').value, 'all');
+        const container = $('pickerList');
+        if (list.length === 0) {
+          container.innerHTML = '<div class="empty-state">No users match your search.</div>';
+          return;
+        }
+        container.innerHTML = list.map((u) => {
+          const disabledStyle = u.hasToken ? '' : 'opacity:0.55;';
+          const sub = [u.email, u.whatsappNumber].filter(Boolean).join(' • ') || u.uid;
+          return (
+            '<div class="list-item js-pick-user" data-uid="' + escapeHtml(u.uid) + '" style="cursor:' + (u.hasToken ? 'pointer' : 'not-allowed') + ';' + disabledStyle + '">' +
+              '<div class="recipient-info">' +
+                '<div class="avatar' + (u.hasToken ? '' : ' muted') + '">' + escapeHtml(getInitials(u.fullName)) + '</div>' +
+                '<div style="min-width:0;">' +
+                  '<div class="recipient-name">' + escapeHtml(u.fullName) + '</div>' +
+                  '<div class="recipient-sub">' + escapeHtml(sub) + '</div>' +
+                '</div>' +
+              '</div>' +
+              (u.hasToken ? '<span class="badge badge-ok">Select</span>' : '<span class="badge badge-muted">No Token</span>') +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderTemplates() {
+        const strip = $('templatesStrip');
+        const settingsList = $('settingsTemplatesList');
+
+        if (state.templates.length === 0) {
+          strip.innerHTML = '<span style="font-size:12.5px;color:var(--text-3);">No saved templates yet.</span>';
+          settingsList.innerHTML = '<div class="empty-state" style="padding:14px;">No templates saved yet.</div>';
+          return;
+        }
+
+        strip.innerHTML = state.templates.map((t) =>
+          '<button type="button" class="chip js-apply-tpl" data-id="' + escapeHtml(t.id) + '">' + escapeHtml(t.name) + '</button>'
+        ).join('');
+
+        settingsList.innerHTML = state.templates.map((t) =>
+          '<div class="toggle-row">' +
+            '<div style="min-width:0;">' +
+              '<div class="toggle-title">' + escapeHtml(t.name) + '</div>' +
+              '<div class="toggle-desc">' + escapeHtml(t.title) + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-danger btn-sm js-del-tpl" data-id="' + escapeHtml(t.id) + '">Delete</button>' +
+          '</div>'
+        ).join('');
+      }
+
+      function renderLogs() {
+        const container = $('logsListContainer');
+        if (state.logs.length === 0) {
+          container.innerHTML = '<div class="empty-state">No push notifications sent yet.</div>';
+          return;
+        }
+
+        container.innerHTML = state.logs.map((l, idx) => {
+          const modeBadge = l.mode === 'private'
+            ? '<span class="badge badge-info">Private</span>'
+            : '<span class="badge badge-warn">Bulk</span>';
+          const statusClass = l.status === 'DELIVERED' ? 'badge-ok' : (l.status === 'PARTIAL' ? 'badge-warn' : 'badge-err');
+          return (
+            '<div class="log-card">' +
+              '<div class="log-top">' +
+                '<div style="display:flex;gap:6px;align-items:center;">' + modeBadge + '<span class="badge ' + statusClass + '">' + escapeHtml(l.status) + '</span></div>' +
+                '<span style="font-size:11.5px;color:var(--text-3);">' + escapeHtml(l.timestamp) + '</span>' +
+              '</div>' +
+              '<div class="log-title">' + escapeHtml(l.title) + '</div>' +
+              '<div class="log-body">' + escapeHtml(l.body) + '</div>' +
+              '<div class="log-meta">' +
+                '<span>Target: <strong>' + escapeHtml(l.targetSummary) + '</strong> • Sent: ' + l.successCount + '/' + l.totalTargets + (l.failedCount ? (' • Failed: ' + l.failedCount) : '') + '</span>' +
+                '<button type="button" class="btn btn-secondary btn-sm js-reuse-log" data-idx="' + idx + '">Reuse</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderSecurityLogs() {
+        const container = $('securityLogsList');
+        if (state.securityLogs.length === 0) {
+          container.innerHTML = '<div class="empty-state" style="padding:14px;">No security events recorded.</div>';
+          return;
+        }
+        container.innerHTML = state.securityLogs.map((s) => {
+          const cls = s.status === 'ALLOWED' || s.status === 'SUCCESS' ? 'badge-ok' : (s.status === 'CLEANED' ? 'badge-info' : 'badge-err');
+          return (
+            '<div class="toggle-row">' +
+              '<div style="min-width:0;">' +
+                '<div class="toggle-title" style="font-size:12.5px;">' + escapeHtml(s.eventType) + '</div>' +
+                '<div class="toggle-desc">' + escapeHtml(s.details) + ' • ' + escapeHtml(s.timestamp) + '</div>' +
+              '</div>' +
+              '<span class="badge ' + cls + '">' + escapeHtml(s.status) + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      /* ==================== COMPOSER & LIVE PREVIEW ==================== */
+      function updateComposerUI() {
+        const isBulk = state.mode === 'bulk';
+        $('modeBulkBtn').classList.toggle('active', isBulk);
+        $('modePrivateBtn').classList.toggle('active', !isBulk);
+        $('bulkTargetCard').classList.toggle('hidden', !isBulk);
+        $('privateTargetCard').classList.toggle('hidden', isBulk);
+
+        $('bulkMethodTokensBtn').classList.toggle('active', state.bulkMethod === 'tokens');
+        $('bulkMethodTopicBtn').classList.toggle('active', state.bulkMethod === 'topic');
+        $('topicInputWrap').classList.toggle('hidden', state.bulkMethod !== 'topic');
+        $('bulkTokensHint').classList.toggle('hidden', state.bulkMethod !== 'tokens');
+
+        $('reviewSendLabel').textContent = isBulk ? 'Review & Broadcast Push' : 'Review & Send Private Push';
+      }
+
+      function updateLivePreview() {
+        const title = $('pushTitle').value.trim();
+        const body = $('pushBody').value.trim();
+        const imgUrl = $('pushImage').value.trim();
+
+        $('titleCount').textContent = $('pushTitle').value.length + ' / 140';
+        $('bodyCount').textContent = $('pushBody').value.length + ' / 1000';
+
+        $('previewTitle').textContent = title || 'Notification Title';
+        $('previewBody').textContent = body || 'Your message preview will appear here exactly as students see it on Android.';
+
+        const imgEl = $('previewImg');
+        const warnEl = $('previewImgWarn');
+        warnEl.classList.add('hidden');
+
+        if (imgUrl && isValidHttpsUrl(imgUrl)) {
+          imgEl.src = imgUrl;
+          imgEl.classList.remove('hidden');
+        } else {
+          imgEl.removeAttribute('src');
+          imgEl.classList.add('hidden');
+        }
+      }
+
+      function selectRecipient(user) {
+        state.selectedUser = user;
+        const box = $('recipientPickerTrigger');
+        if (user) {
+          box.classList.add('selected');
+          $('selectedAvatar').classList.remove('muted');
+          $('selectedAvatar').textContent = getInitials(user.fullName);
+          $('selectedName').textContent = user.fullName;
+          $('selectedSub').textContent = [user.email, user.whatsappNumber].filter(Boolean).join(' • ') || user.uid;
+        } else {
+          box.classList.remove('selected');
+          $('selectedAvatar').classList.add('muted');
+          $('selectedAvatar').textContent = '?';
+          $('selectedName').textContent = 'Tap to choose a user';
+          $('selectedSub').textContent = 'Search by name, email, or WhatsApp';
+        }
+      }
+
+      /* ==================== CONFIRMATION GUARD & DISPATCH ==================== */
+      function openConfirmSheet() {
+        const title = $('pushTitle').value.trim();
+        const body = $('pushBody').value.trim();
+        const imageUrl = $('pushImage').value.trim();
+
+        if (!title) { showToast('Please enter a notification title.'); $('pushTitle').focus(); return; }
+        if (!body) { showToast('Please enter a notification message.'); $('pushBody').focus(); return; }
+        if (imageUrl && !isValidHttpsUrl(imageUrl)) {
+          showToast('Image URL must start with https://');
+          $('pushImage').focus();
+          return;
+        }
+        if (state.mode === 'private' && !state.selectedUser) {
+          showToast('Please choose a recipient first.');
+          openSheet('pickerSheetBackdrop');
+          return;
+        }
+        if (state.mode === 'bulk' && state.bulkMethod === 'topic' && !$('topicInput').value.trim()) {
+          showToast('Please enter a valid FCM topic name.');
+          return;
+        }
+
+        haptic(15);
+        const isBulk = state.mode === 'bulk';
+        $('confirmSheetTitle').textContent = isBulk ? 'Confirm Bulk Broadcast' : 'Confirm Private Push';
+
+        const audienceText = isBulk
+          ? (state.bulkMethod === 'topic'
+              ? 'FCM Topic: /topics/' + $('topicInput').value.trim()
+              : 'All Active Devices (' + state.reachableUsers + ' users)')
+          : (state.selectedUser.fullName + ' (' + (state.selectedUser.email || state.selectedUser.uid) + ')');
+
+        $('confirmSummaryBox').innerHTML =
+          '<div style="font-size:12px;color:var(--text-3);font-weight:700;text-transform:uppercase;margin-bottom:4px;">Dispatch Target</div>' +
+          '<div style="font-size:14.5px;font-weight:800;margin-bottom:6px;">' + escapeHtml(audienceText) + '</div>' +
+          '<div style="font-size:12px;color:var(--text-2);">Category: <strong>' + escapeHtml(state.category) + '</strong> • Priority: <strong>HIGH</strong></div>';
+
+        $('confirmPreviewBox').innerHTML =
+          '<div class="ap-header"><span class="ap-app-dot">X</span><strong>Xhondhan AI</strong><span>• now</span></div>' +
+          '<div class="ap-title">' + escapeHtml(title) + '</div>' +
+          '<div class="ap-body">' + escapeHtml(body) + '</div>' +
+          (imageUrl ? '<img class="ap-image" src="' + escapeHtml(imageUrl) + '" alt="Preview" />' : '');
+
+        $('confirmPrivateSendBtn').classList.toggle('hidden', isBulk);
+        $('bulkSlideGuard').classList.toggle('hidden', !isBulk);
+        resetSlider();
+        openSheet('confirmSheetBackdrop');
+      }
+
+      async function executePushDispatch() {
+        if (state.isDispatching) return;
+        state.isDispatching = true;
+        haptic(25);
+
+        const isBulk = state.mode === 'bulk';
+        const dispatchMode = isBulk
+          ? (state.bulkMethod === 'topic' ? 'bulk_topic' : 'bulk_tokens')
+          : 'private';
+
+        const privateBtn = $('confirmPrivateSendBtn');
+        privateBtn.disabled = true;
+        privateBtn.innerHTML = '<span class="spinner"></span><span>Sending...</span>';
+        $('slideLabel').textContent = 'Broadcasting... please wait';
+
+        try {
+          const res = await apiCall({
+            action: 'sendPush',
+            mode: dispatchMode,
+            targetUid: state.selectedUser ? state.selectedUser.uid : '',
+            topic: $('topicInput').value.trim() || 'all',
+            title: $('pushTitle').value.trim(),
+            body: $('pushBody').value.trim(),
+            category: state.category,
+            imageUrl: $('pushImage').value.trim(),
+            channelId: $('pushChannelId').value.trim(),
+            route: $('pushRoute').value.trim(),
+            cleanDeadTokens: $('optCleanDead').checked,
+            writeToInAppBell: $('optWriteBell').checked
+          });
+
+          closeAllSheets(true);
+
+          if (res.ok) {
+            haptic([20, 40, 20]);
+            const summary = dispatchMode === 'bulk_topic'
+              ? 'Topic broadcast sent!'
+              : ('Delivered ' + res.successCount + '/' + res.totalTargets + (res.deadTokensCleaned ? (' • Cleaned ' + res.deadTokensCleaned + ' dead') : ''));
+            showToast(summary, 4200);
+            $('pushTitle').value = '';
+            $('pushBody').value = '';
+            $('pushImage').value = '';
+            updateLivePreview();
+            loadLogs();
+            if (res.deadTokensCleaned > 0) loadUsers();
+          } else {
+            showToast('Failed: ' + (res.error || 'Unknown FCM error'), 4500);
+          }
+        } catch (err) {
+          closeAllSheets(true);
+          showToast('Error: ' + err.message, 4500);
+        } finally {
+          state.isDispatching = false;
+          privateBtn.disabled = false;
+          privateBtn.textContent = 'Send Private Notification Now';
+          resetSlider();
+        }
+      }
+
+      /* ==================== SLIDE-TO-BROADCAST GESTURE ==================== */
+      let slideDragging = false;
+      let slideStartX = 0;
+      let slideMaxX = 0;
+
+      function resetSlider() {
+        slideDragging = false;
+        const thumb = $('slideThumb');
+        const fill = $('slideFill');
+        thumb.classList.add('snapping');
+        fill.classList.add('snapping');
+        thumb.style.transform = 'translateX(0px)';
+        fill.style.width = '56px';
+        $('slideLabel').textContent = 'Slide right to broadcast →';
+      }
+
+      function initSlider() {
+        const track = $('slideTrack');
+        const thumb = $('slideThumb');
+        const fill = $('slideFill');
+
+        const onStart = (clientX) => {
+          if (state.isDispatching) return;
+          slideDragging = true;
+          slideStartX = clientX;
+          slideMaxX = Math.max(10, track.clientWidth - thumb.clientWidth - 8);
+          thumb.classList.remove('snapping');
+          fill.classList.remove('snapping');
+        };
+
+        const onMove = (clientX) => {
+          if (!slideDragging) return;
+          const dx = Math.max(0, Math.min(slideMaxX, clientX - slideStartX));
+          thumb.style.transform = 'translateX(' + dx + 'px)';
+          fill.style.width = (dx + 54) + 'px';
+          if (dx >= slideMaxX * 0.90) {
+            slideDragging = false;
+            thumb.style.transform = 'translateX(' + slideMaxX + 'px)';
+            fill.style.width = '100%';
+            executePushDispatch();
+          }
+        };
+
+        const onEnd = () => { if (slideDragging) resetSlider(); };
+
+        thumb.addEventListener('pointerdown', (e) => {
+          thumb.setPointerCapture(e.pointerId);
+          onStart(e.clientX);
+        });
+        thumb.addEventListener('pointermove', (e) => onMove(e.clientX));
+        thumb.addEventListener('pointerup', onEnd);
+        thumb.addEventListener('pointercancel', onEnd);
+      }
+
+      /* ==================== NATIVE NAVIGATION, SHEETS & ANDROID BACK ==================== */
+      function switchTab(tabName, skipHistory) {
+        haptic(8);
+        state.activeTab = tabName;
+        ['compose', 'users', 'history', 'settings'].forEach((t) => {
+          $('tab-' + t).classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.nav-item').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        $('mainViewport').scrollTop = 0;
+        if (!skipHistory && tabName !== 'compose') {
+          history.pushState({ tab: tabName }, '');
+        }
+        if (tabName === 'settings') loadSecurityLogs();
+      }
+
+      function openSheet(backdropId) {
+        state.openSheetId = backdropId;
+        $(backdropId).classList.add('open');
+        history.pushState({ sheet: backdropId }, '');
+      }
+
+      function closeAllSheets(fromPopOrForce) {
+        const hadOpen = Boolean(state.openSheetId);
+        state.openSheetId = null;
+        document.querySelectorAll('.sheet-backdrop').forEach((el) => el.classList.remove('open'));
+        if (hadOpen && !fromPopOrForce && history.state && history.state.sheet) {
+          history.back();
+        }
+      }
+
+      window.addEventListener('popstate', () => {
+        if (state.openSheetId && !state.isDispatching) {
+          closeAllSheets(true);
+          return;
+        }
+        if (state.sessionToken && state.activeTab !== 'compose') {
+          switchTab('compose', true);
+        }
+      });
+
+      /* ==================== AUTO-LOCK & SESSION TIMER ==================== */
+      setInterval(() => {
+        if (!state.sessionToken) return;
+        const now = Date.now();
+        const remainingMs = state.sessionExp - now;
+        const idleMs = now - state.lastActivity;
+
+        if (remainingMs <= 0 || idleMs > 10 * 60 * 1000) {
+          lockConsole('Auto-locked for security.');
+          return;
+        }
+        const mins = Math.floor(remainingMs / 60000);
+        const secs = Math.floor((remainingMs % 60000) / 1000);
+        $('sessionCountdown').textContent = 'Secured • ' + mins + ':' + String(secs).padStart(2, '0');
+      }, 1000);
+
+      ['click', 'keydown', 'touchstart'].forEach((evt) => {
+        document.addEventListener(evt, () => { state.lastActivity = Date.now(); }, { passive: true });
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          state.hiddenAt = Date.now();
+        } else if (state.sessionToken && state.hiddenAt && (Date.now() - state.hiddenAt > 2 * 60 * 1000)) {
+          lockConsole('Locked after background inactivity.');
+        }
+      });
+
+      /* ==================== EVENT BINDINGS ==================== */
+      function bindEvents() {
+        const updateNet = () => $('offlineBanner').classList.toggle('hidden', navigator.onLine);
+        window.addEventListener('online', updateNet);
+        window.addEventListener('offline', updateNet);
+        updateNet();
+
+        // Broken preview image guard
+        $('previewImg').addEventListener('error', () => {
+          $('previewImg').classList.add('hidden');
+          if ($('pushImage').value.trim()) $('previewImgWarn').classList.remove('hidden');
+        });
+        $('previewImg').addEventListener('load', () => {
+          $('previewImgWarn').classList.add('hidden');
+        });
+
+        // Theme toggles
+        const toggleTheme = () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          localStorage.setItem(STORAGE_THEME_KEY, next);
+          applyTheme(next);
+          haptic(10);
+        };
+        $('vaultThemeBtn').addEventListener('click', toggleTheme);
+        $('darkModeToggle').addEventListener('change', (e) => {
+          const next = e.target.checked ? 'dark' : 'light';
+          localStorage.setItem(STORAGE_THEME_KEY, next);
+          applyTheme(next);
+          haptic(10);
+        });
+
+        // Admin-Phone-Only Device Lock Toggle
+        $('deviceLockToggle').addEventListener('change', async (e) => {
+          const wantLock = e.target.checked;
+          $('deviceLockToggle').disabled = true;
+          try {
+            const res = await apiCall({ action: 'toggleDeviceLock', lockToThisDevice: wantLock });
+            if (!res.ok) throw new Error(res.error || 'Could not update device lock.');
+            state.deviceLocked = Boolean(res.deviceLocked);
+            updateDeviceLockUI();
+            showToast(state.deviceLocked ? 'Locked strictly to this phone!' : 'Device lock disabled');
+            loadSecurityLogs();
+          } catch (err) {
+            e.target.checked = !wantLock;
+            showToast(err.message);
+          } finally {
+            $('deviceLockToggle').disabled = false;
+          }
+        });
+
+        // Relay Setup
+        $('openRelaySetupBtn').addEventListener('click', () => {
+          const showingSetup = !$('relaySetupCard').classList.contains('hidden');
+          renderVaultMode(!showingSetup);
+        });
+        $('saveRelayBtn').addEventListener('click', () => {
+          const url = $('relayUrlInput').value.trim();
+          if (!isValidAppsScriptUrl(url)) {
+            $('relaySetupError').textContent = 'Enter a valid https://script.google.com/macros/s/.../exec URL.';
+            $('relaySetupError').classList.remove('hidden');
+            return;
+          }
+          localStorage.setItem(STORAGE_RELAY_KEY, url);
+          state.relayUrl = url;
+          haptic(15);
+          showToast('Relay URL saved on phone');
+          renderVaultMode(false);
+        });
+
+        // PIN Keypad vs Alphanumeric Keyboard toggle
+        $('toggleKeyboardBtn').addEventListener('click', () => {
+          state.useFullKeyboard = !state.useFullKeyboard;
+          const inp = $('pinInput');
+          if (state.useFullKeyboard) {
+            inp.removeAttribute('readonly');
+            inp.setAttribute('inputmode', 'text');
+            $('pinKeypad').classList.add('hidden');
+            $('toggleKeyboardBtn').textContent = 'Use Numeric Keypad';
+            inp.focus();
+          } else {
+            inp.setAttribute('readonly', 'readonly');
+            inp.setAttribute('inputmode', 'none');
+            $('pinKeypad').classList.remove('hidden');
+            $('toggleKeyboardBtn').textContent = 'Use Full Keyboard (Alphanumeric)';
+            inp.blur();
+          }
+        });
+
+        $('pinKeypad').addEventListener('click', (e) => {
+          const btn = e.target.closest('.key-btn');
+          if (!btn) return;
+          haptic(10);
+          const key = btn.dataset.key;
+          const inp = $('pinInput');
+          if (key === 'CLEAR') inp.value = '';
+          else if (key === 'BACK') inp.value = inp.value.slice(0, -1);
+          else inp.value += key;
+        });
+
+        $('togglePinVisBtn').addEventListener('click', () => {
+          const inp = $('pinInput');
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+
+        $('pinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleUnlock(); });
+        $('unlockBtn').addEventListener('click', handleUnlock);
+
+        // Header actions
+        $('lockNowBtn').addEventListener('click', () => lockConsole('Console locked'));
+        $('settingsLockBtn').addEventListener('click', () => lockConsole('Console locked'));
+        $('refreshAllBtn').addEventListener('click', () => {
+          haptic(12);
+          showToast('Refreshing...');
+          loadInitialData();
+        });
+
+        // Bottom Nav
+        document.querySelectorAll('.nav-item').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Composer mode & methods
+        $('modeBulkBtn').addEventListener('click', () => { haptic(10); state.mode = 'bulk'; updateComposerUI(); });
+        $('modePrivateBtn').addEventListener('click', () => { haptic(10); state.mode = 'private'; updateComposerUI(); });
+        $('bulkMethodTokensBtn').addEventListener('click', () => { haptic(10); state.bulkMethod = 'tokens'; updateComposerUI(); });
+        $('bulkMethodTopicBtn').addEventListener('click', () => { haptic(10); state.bulkMethod = 'topic'; updateComposerUI(); });
+
+        $('categoryChips').addEventListener('click', (e) => {
+          const chip = e.target.closest('.chip');
+          if (!chip) return;
+          haptic(8);
+          state.category = chip.dataset.cat;
+          $('categoryChips').querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+        });
+
+        ['pushTitle', 'pushBody', 'pushImage'].forEach((id) => {
+          $(id).addEventListener('input', updateLivePreview);
+        });
+
+        // Recipient Picker Sheet
+        $('recipientPickerTrigger').addEventListener('click', () => {
+          haptic(10);
+          $('pickerSearchInput').value = '';
+          renderPickerList();
+          openSheet('pickerSheetBackdrop');
+        });
+        $('closePickerBtn').addEventListener('click', () => closeAllSheets(false));
+        $('pickerSearchInput').addEventListener('input', renderPickerList);
+        $('pickerList').addEventListener('click', (e) => {
+          const row = e.target.closest('.js-pick-user');
+          if (!row) return;
+          const user = state.users.find((u) => u.uid === row.dataset.uid);
+          if (!user || !user.hasToken) { showToast('This user has no active FCM token.'); return; }
+          haptic(12);
+          selectRecipient(user);
+          closeAllSheets(false);
+        });
+
+        // Users tab
+        $('usersSearchInput').addEventListener('input', renderUsersList);
+        $('userFilterChips').addEventListener('click', (e) => {
+          const chip = e.target.closest('.chip');
+          if (!chip) return;
+          state.userFilter = chip.dataset.filter;
+          $('userFilterChips').querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === chip));
+          renderUsersList();
+        });
+        $('usersListContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('.js-quick-msg');
+          if (!btn) return;
+          const user = state.users.find((u) => u.uid === btn.dataset.uid);
+          if (!user) return;
+          state.mode = 'private';
+          selectRecipient(user);
+          updateComposerUI();
+          switchTab('compose');
+          $('pushTitle').focus();
+        });
+
+        // Templates
+        $('templatesStrip').addEventListener('click', (e) => {
+          const chip = e.target.closest('.js-apply-tpl');
+          if (!chip) return;
+          const tpl = state.templates.find((t) => t.id === chip.dataset.id);
+          if (!tpl) return;
+          haptic(10);
+          $('pushTitle').value = tpl.title;
+          $('pushBody').value = tpl.body;
+          $('pushImage').value = tpl.imageUrl || '';
+          state.category = tpl.category || 'general';
+          $('categoryChips').querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.cat === state.category));
+          updateLivePreview();
+          showToast('Template applied');
+        });
+
+        $('saveAsTemplateBtn').addEventListener('click', () => {
+          if (!$('pushTitle').value.trim() || !$('pushBody').value.trim()) {
+            showToast('Write a title and body first.');
+            return;
+          }
+          $('templateNameInput').value = '';
+          openSheet('templateSheetBackdrop');
+        });
+        $('closeTemplateBtn').addEventListener('click', () => closeAllSheets(false));
+        $('confirmSaveTemplateBtn').addEventListener('click', async () => {
+          const name = $('templateNameInput').value.trim();
+          if (!name) { showToast('Enter a template name.'); return; }
+          const btn = $('confirmSaveTemplateBtn');
+          btn.disabled = true;
+          btn.textContent = 'Saving...';
+          try {
+            const res = await apiCall({
+              action: 'saveTemplate',
+              template: {
+                name: name,
+                category: state.category,
+                title: $('pushTitle').value.trim(),
+                body: $('pushBody').value.trim(),
+                imageUrl: $('pushImage').value.trim()
+              }
+            });
+            if (!res.ok) throw new Error(res.error);
+            closeAllSheets(false);
+            showToast('Template saved to Google Sheet');
+            await loadTemplates();
+          } catch (err) {
+            showToast(err.message);
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Save to Google Sheet';
+          }
+        });
+
+        $('settingsTemplatesList').addEventListener('click', async (e) => {
+          const btn = e.target.closest('.js-del-tpl');
+          if (!btn) return;
+          btn.disabled = true;
+          try {
+            const res = await apiCall({ action: 'deleteTemplate', templateId: btn.dataset.id });
+            if (!res.ok) throw new Error(res.error);
+            showToast('Template deleted');
+            await loadTemplates();
+          } catch (err) {
+            showToast(err.message);
+            btn.disabled = false;
+          }
+        });
+
+        // History reuse
+        $('reloadLogsBtn').addEventListener('click', loadLogs);
+        $('reloadSecBtn').addEventListener('click', loadSecurityLogs);
+        $('logsListContainer').addEventListener('click', (e) => {
+          const btn = e.target.closest('.js-reuse-log');
+          if (!btn) return;
+          const log = state.logs[Number(btn.dataset.idx)];
+          if (!log) return;
+          haptic(10);
+          $('pushTitle').value = log.title;
+          $('pushBody').value = log.body;
+          $('pushImage').value = log.imageUrl || '';
+          updateLivePreview();
+          switchTab('compose');
+          showToast('Loaded into composer');
+        });
+
+        // Review & Send
+        $('reviewSendBtn').addEventListener('click', openConfirmSheet);
+        $('closeConfirmBtn').addEventListener('click', () => closeAllSheets(false));
+        $('confirmPrivateSendBtn').addEventListener('click', executePushDispatch);
+
+        document.querySelectorAll('.sheet-backdrop').forEach((bd) => {
+          bd.addEventListener('click', (e) => {
+            if (e.target === bd && !state.isDispatching) closeAllSheets(false);
+          });
+        });
+
+        // Settings Relay Edit & Wipe
+        $('changeRelayBtn').addEventListener('click', () => {
+          state.sessionToken = null;
+          renderVaultMode(true);
+        });
+        $('wipeDeviceBtn').addEventListener('click', () => {
+          if (!confirm('Remove saved Relay URL from this phone?')) return;
+          localStorage.removeItem(STORAGE_RELAY_KEY);
+          state.relayUrl = '';
+          state.sessionToken = null;
+          renderVaultMode(true);
+          showToast('Device config wiped');
+        });
+
+        // PWA Install Prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          state.deferredInstallPrompt = e;
+          $('installBar').classList.remove('hidden');
+        });
+        $('installPwaBtn').addEventListener('click', async () => {
+          if (!state.deferredInstallPrompt) return;
+          state.deferredInstallPrompt.prompt();
+          await state.deferredInstallPrompt.userChoice;
+          state.deferredInstallPrompt = null;
+          $('installBar').classList.add('hidden');
+        });
+      }
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      initTheme();
+      bindEvents();
+      initSlider();
+      updateComposerUI();
+      updateLivePreview();
+      renderVaultMode(!state.relayUrl);
+    })();
+  </script>
+</body>
+</html>
